@@ -1,0 +1,55 @@
+.git/
+.gitignore
+.dockerignore
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+
+# Local data
+data/
+**/data/
+
+# Python caches and local envs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+ENV/
+
+# Build output
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Logs and runtime files
+logs/
+*.log
+*.pid
+*.tmp
+tmp/
+temp/
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
+*.sqlite
+*.sqlite3
+*.db
