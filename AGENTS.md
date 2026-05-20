@@ -1,14 +1,17 @@
 # Repository Guidelines
 
 ## 项目结构
-（根据项目实际情况和代码修改）
+- 当前目录是 `data_value_common` 公共 Python 包的 Git 仓库根目录。
+- 公共包源码按计划放在 `src/data_value_common/`。
+- 测试放在 `tests/`。
+- 本地数据放在 `data/` 时不得提交。
 
 ## Git 仓库范围
 - `$APP_ROOT` 表示当前目录，也就是唯一 Git 仓库根目录。
 - `$PROJECT_ROOT` 表示项目根目录，从 `$APP_ROOT` 访问时等价于 `../..`。
 - GitHub 远端仓库根目录对应当前目录，提交和推送只包含当前目录下被 Git 跟踪的文件。
 - 不要尝试把项目根目录 `$PROJECT_ROOT` 初始化为 Git 仓库。
-- 不要移动 `.gitignore`、`.dockerignore`、Docker 配置或应用入口来适配项目根目录。
+- 不要移动 `.gitignore`、`.dockerignore`、包配置或源码目录来适配项目根目录。
 - 所有 Git 命令默认在当前目录执行。
 
 ## 上级资料读取规则
@@ -22,21 +25,18 @@
 - 修改 `../../01_knowledge/change_log_temp.md` 仅限于用户要求提交或仓库规则要求提交后追加变更记录时。
 
 ## 开发与运行命令
-优先使用 docker compose 来部署环境，除非特殊说明使用conda。生产环境中的 docker 配置文件名统一为 docker-compose.prod.yml，开发环境中统一为 docker-compose.dev.yml。
-- `docker compose -f docker-compose.dev.yml up -d app`：使用容器启动数据库和应用服务。
-- `docker compose -f docker-compose.dev.yml exec app python database/init_db.py`：在应用容器内初始化或补齐数据库表。
-- `docker compose -f docker-compose.dev.yml exec app python main.py`：仅在需要临时调试入口时，在应用容器内直接启动主程序；通常优先使用 Compose 服务运行。
-- `docker compose -f docker-compose.dev.yml exec app pytest -q`：在应用容器内运行全部测试。
-- `docker compose -f docker-compose.dev.yml exec app pytest -q tests/test_xxx.py`：在应用容器内运行相关的测试。
-- `docker compose -f docker-compose.dev.yml exec app python -m compileall main.py src database scripts tests`：在应用容器内快速检查语法。
-- `docker compose -f docker-compose.dev.yml up -d --build app`：依赖、Dockerfile 或构建上下文变更后，重建镜像并启动应用服务。
+优先使用项目实际提供的 Python 包管理与测试命令。当前尚未固定环境工具时，可先使用本地 Python/pytest；后续若添加 Docker 配置，再按项目约定使用 docker compose。
+- `pytest -q`：运行全部测试。
+- `pytest -q tests/test_xxx.py`：运行相关的测试。
+- `python -m compileall src tests`：在源码目录建立后快速检查语法。
+- `python -m pip install -e .`：在 `pyproject.toml` 建立后以 editable 方式安装公共包。
 
 ## 代码规范
-使用 4 空格缩进。函数、变量、模块名使用 `snake_case`，类名使用 `PascalCase`。价格、数量、盈亏统一使用 `Decimal`，不要混用 `float` 做业务计算。涉及网络、数据库、交易所 I/O 的逻辑保持 `async`；纯状态处理尽量保持同步且可测试。修改时优先遵循相邻文件现有风格，不做无关重构。
+使用 4 空格缩进。函数、变量、模块名使用 `snake_case`，类名使用 `PascalCase`。公共 API 应保持命名清晰、输入输出稳定、异常行为可测试。涉及网络、文件、LLM 或外部 API I/O 的逻辑应保持边界清晰；纯状态处理尽量保持同步且可测试。修改时优先遵循相邻文件现有风格，不做无关重构。
 
 ## 测试要求
-测试框架使用 `pytest` 和 `pytest-asyncio`。新增或修复行为时，优先补最小回归测试，文件命名遵循 `test_*.py`。凡是影响订单执行、数据库持久化、状态恢复、轮次切换、交易看板展示的改动，都应至少补一条针对性测试。
-测试时如果发现本地没有环境和依赖，则默认直接用 docker 里的环境跑测试。
+测试框架优先使用 `pytest`；如后续出现异步公共能力，再按需使用 `pytest-asyncio`。新增或修复行为时，优先补最小回归测试，文件命名遵循 `test_*.py`。凡是影响公共 API、JSON/LLM 解析、HTTP 默认参数、日志初始化、路径/备份命名、Excel 工具或业务项目接入行为的改动，都应至少补一条针对性测试。
+测试时如果发现本地没有环境和依赖，应先检查项目实际环境说明；只有项目已提供 Docker 配置时，才默认用 Docker 里的环境跑测试。
 
 ## 提交与分支
 提交信息可沿用当前仓库风格：中文短句或简短 Conventional Commit，例如 `feat: import real demand baseline`、`fix: normalize external data path`。每次提交只做一个明确主题。分支收尾时使用 `merge`，不要使用 `rebase`；涉及 `develop` 同步时，先确保工作区干净。
@@ -58,8 +58,8 @@
 12. 在保证表述正确的情况下尽量精简字数，不要使变更日志过长
 
 ## 配置与安全
-不要提交 `.env`、API Key、交易所密钥或数据库凭据。修改 `database/models.py` 后，需要在目标环境重新执行 `python database/init_db.py`。涉及真实下单、碎屑处理、重启恢复、测试重置脚本的变更，都按高风险改动处理，先验证再合并。
-修改代码时只能修改 `dev` 环境里的代码，永远不要去修改 `prod` 环境里的代码
+不要提交 `.env`、API Key、访问令牌、外部服务密钥或数据库凭据。涉及生产发布、生产依赖、真实外部 API 凭据、生产数据或不可逆数据操作的变更，都按高风险改动处理，先验证再合并。
+修改代码时只能修改开发环境里的代码，除非用户明确要求并确认，永远不要修改生产环境配置或产物。
 
 ## 协作约定
 - 开始改代码前先阅读相关文件，先给出简短计划，需向我确认，我同意后再动手。优先小步修改、便于审查。
