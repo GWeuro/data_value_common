@@ -64,8 +64,10 @@ class TianyanchaReportProcessor:
                             z.extract(info, extract_dir)
                 except Exception as e:
                     logger.error("解压 %s 失败: %s", file.name, e)
+                    shutil.rmtree(extract_dir, ignore_errors=True)
                     continue
 
+                zip_success = True
                 for exc in sorted(extract_dir.rglob("*.xls*")):
                     try:
                         engine = "xlrd" if exc.suffix.lower() == ".xls" else "openpyxl"
@@ -75,11 +77,17 @@ class TianyanchaReportProcessor:
                             all_data.append(df)
                     except Exception as e:
                         logger.error("读取 Excel %s 失败: %s", exc.name, e)
+                        zip_success = False
 
-                # 清理临时解压目录并备份原 Zip
+                # 清理临时解压目录
                 shutil.rmtree(extract_dir, ignore_errors=True)
-                shutil.move(str(file), str(self.backup_dir / file.name))
-                logger.info("zip 处理完毕，已移至备份: %s", file.name)
+
+                # 只有全部 Excel 读取成功时才移动原 zip 到备份
+                if zip_success:
+                    shutil.move(str(file), str(self.backup_dir / file.name))
+                    logger.info("zip 处理完毕，已移至备份: %s", file.name)
+                else:
+                    logger.warning("zip %s 内部分文件读取失败，保留在下载目录供重试", file.name)
 
             elif file.suffix.lower() in [".xlsx", ".xls"]:
                 try:
@@ -89,7 +97,7 @@ class TianyanchaReportProcessor:
                         logger.info("读取: %s，%d 行", file.name, len(df))
                         all_data.append(df)
                 except Exception as e:
-                    logger.error("读取 Excel %s 失败: %s", file.name, e)
+                    logger.error("读取 Excel %s 失败: %s，保留在下载目录供重试", file.name, e)
                     continue
                 
                 shutil.move(str(file), str(self.backup_dir / file.name))

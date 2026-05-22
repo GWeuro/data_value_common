@@ -130,3 +130,37 @@ def test_cleanup_old_backups(processor):
     # Old file should be deleted, new file should remain
     assert not old_file.exists()
     assert new_file.exists()
+
+
+def test_zip_with_corrupt_excel_stays_in_download(processor):
+    """zip 内存在无法读取的 Excel 时，原 zip 不应被移动到备份目录。"""
+    dl_dir = processor.download_dir
+
+    # 创建一个 zip，内部包含一个损坏的 xlsx
+    corrupt_excel = dl_dir / "corrupt.xlsx"
+    corrupt_excel.write_bytes(b"this is not a valid excel file")
+
+    zip_path = dl_dir / "bad_report.zip"
+    with zipfile.ZipFile(zip_path, "w") as z:
+        z.write(corrupt_excel, "corrupt.xlsx")
+    corrupt_excel.unlink()
+
+    processor.process_all_files()
+
+    # zip 应保留在下载目录，不进入备份
+    assert zip_path.exists()
+    assert not (processor.backup_dir / "bad_report.zip").exists()
+
+
+def test_standalone_corrupt_excel_stays_in_download(processor):
+    """独立的损坏 Excel 文件不应被移动到备份目录。"""
+    dl_dir = processor.download_dir
+
+    corrupt_file = dl_dir / "broken.xlsx"
+    corrupt_file.write_bytes(b"not excel content")
+
+    processor.process_all_files()
+
+    # 损坏文件应保留在下载目录
+    assert corrupt_file.exists()
+    assert not (processor.backup_dir / "broken.xlsx").exists()
