@@ -1,0 +1,100 @@
+"""场景插件注册中心。
+
+提供插件注册、查找、列出和内置插件自动发现功能。
+"""
+
+from __future__ import annotations
+
+from typing import Dict, List, Optional
+
+from ..core.errors import CommonError
+from .contract import ScenarioPlugin
+
+
+class ScenarioRegistry:
+    """场景插件注册中心。
+
+    Usage::
+
+        registry = ScenarioRegistry()
+        registry.discover_builtin()  # 自动注册内置场景
+
+        # 手动注册
+        registry.register(my_plugin)
+
+        # 查找
+        plugin = registry.get("enterprise")
+        all_plugins = registry.list_all()
+    """
+
+    def __init__(self) -> None:
+        self._plugins: Dict[str, ScenarioPlugin] = {}
+
+    def register(self, plugin: ScenarioPlugin) -> None:
+        """注册场景插件。
+
+        Args:
+            plugin: 实现 ScenarioPlugin 协议的插件实例。
+
+        Raises:
+            CommonError: scenario_id 为空或已注册时抛出。
+        """
+        sid = plugin.scenario_id
+        if not sid:
+            raise CommonError(
+                code="PLUGIN_INVALID",
+                message="场景插件缺少 scenario_id",
+            )
+        if sid in self._plugins:
+            raise CommonError(
+                code="PLUGIN_DUPLICATE",
+                message=f"场景 {sid!r} 已注册",
+                details={"scenario_id": sid},
+            )
+        self._plugins[sid] = plugin
+
+    def get(self, scenario_id: str) -> Optional[ScenarioPlugin]:
+        """按 ID 查找已注册插件，未找到返回 None。"""
+        return self._plugins.get(scenario_id)
+
+    def list_all(self) -> List[ScenarioPlugin]:
+        """返回所有已注册插件列表。"""
+        return list(self._plugins.values())
+
+    def list_ids(self) -> List[str]:
+        """返回所有已注册插件 ID 列表。"""
+        return list(self._plugins.keys())
+
+    def has(self, scenario_id: str) -> bool:
+        """检查某 ID 是否已注册。"""
+        return scenario_id in self._plugins
+
+    def discover_builtin(self) -> int:
+        """自动发现并注册 ``scenarios/`` 下的内置插件。
+
+        内置插件需要在其包的 ``__init__.py`` 中定义 ``plugin`` 变量。
+
+        Returns:
+            成功注册的插件数量。
+        """
+        count = 0
+        # 内置场景列表
+        builtin_modules = [
+            "data_value_common.scenarios.base",
+            "data_value_common.scenarios.enterprise",
+            "data_value_common.scenarios.weather",
+            "data_value_common.scenarios.grid",
+            "data_value_common.scenarios.city_governance",
+        ]
+        import importlib
+
+        for module_name in builtin_modules:
+            try:
+                mod = importlib.import_module(module_name)
+            except ImportError:
+                continue
+            plugin = getattr(mod, "plugin", None)
+            if plugin is not None and not self.has(plugin.scenario_id):
+                self.register(plugin)
+                count += 1
+        return count

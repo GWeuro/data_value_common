@@ -1,0 +1,28 @@
+[project]
+name = "data-value-common"
+version = "0.1.0"
+description = "场景组件库、插件库、公共规则与模板库"
+requires-python = ">=3.10"
+dependencies = [
+    "PyYAML>=6.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+enterprise = [
+    "pandas",
+    "requests",
+    "openpyxl",
+    "xlrd",
+    "xlwt",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"data_value_common" = ["**/*.yaml", "**/*.md", "**/*.json"]

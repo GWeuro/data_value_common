@@ -1,0 +1,43 @@
+version: "1.0"
+rules:
+  - id: tag_identity_id
+    tag: IDENTITY
+    confidence: 0.92
+    match:
+      any_keywords: ["id", "ID", "编号", "编码", "代码", "手机号", "手机", "电话", "code"]
+    evidence_template: "字段名包含身份类关键词：{keyword}"
+
+  - id: tag_time
+    tag: TIME
+    confidence: 0.90
+    match:
+      any_keywords: ["时间", "日期", "time", "date", "created_at", "updated_at"]
+    evidence_template: "字段名包含时间类关键词：{keyword}"
+
+  - id: tag_space
+    tag: SPACE
+    confidence: 0.88
+    match:
+      any_keywords: ["城市", "地址", "区域", "位置", "经度", "纬度", "city", "address", "location"]
+    evidence_template: "字段名包含空间类关键词：{keyword}"
+
+  - id: tag_status
+    tag: STATUS
+    confidence: 0.86
+    match:
+      any_keywords: ["状态", "status", "state", "结果", "是否"]
+    evidence_template: "字段名包含状态类关键词：{keyword}"
+
+  - id: tag_performance_amount
+    tag: PERFORMANCE
+    confidence: 0.88
+    match:
+      any_keywords: ["金额", "收入", "成本", "费用", "数量", "amount", "cost", "revenue"]
+    evidence_template: "字段名包含绩效度量类关键词：{keyword}"
+
+  - id: tag_risk
+    tag: RISK
+    confidence: 0.84
+    match:
+      any_keywords: ["异常", "风险", "告警", "逾期", "失败", "退款", "争议", "risk", "error"]
+    evidence_template: "字段名包含风险类关键词：{keyword}"
