@@ -1,76 +1,35 @@
-# Repository Guidelines
+﻿# 仓库局部代理规则
 
-## 硬性指标
-以第一性原理！从原始需求和问题本质出发，不从惯例或模板出发。
-1．不要假设我清楚自己想要什么。动机或目标不清晰时，停下来讨论。
-2．目标清晰但路径不是最短的，直接告诉我并建议更好的办法。
-3．遇到问题追根因，不打补丁。每个决策都要能回答"为什么"。
-4．输出说重点，砍掉一切不改变决策的信息。
+当前目录通常是项目的 Git 仓库根目录。项目事实不写在这里，必须从上一级项目文档读取。
 
-## 项目结构
-- 当前目录是 `data_value_common` 公共 Python 包的 Git 仓库根目录。
-- 公共包源码按计划放在 `src/data_value_common/`。
-- 测试放在 `tests/`。
-- 本地数据放在 `data/` 时不得提交。
+## 必读上下文
 
-## Git 仓库范围
-- `$APP_ROOT` 表示当前目录，也就是唯一 Git 仓库根目录。
-- `$PROJECT_ROOT` 表示项目根目录，从 `$APP_ROOT` 访问时等价于 `../..`。
-- GitHub 远端仓库根目录对应当前目录，提交和推送只包含当前目录下被 Git 跟踪的文件。
-- 不要尝试把项目根目录 `$PROJECT_ROOT` 初始化为 Git 仓库。
-- 不要移动 `.gitignore`、`.dockerignore`、包配置或源码目录来适配项目根目录。
-- 所有 Git 命令默认在当前目录执行。
+1. 先读 `../repo_readme_for_ai.md`，获取项目事实、命令、文档路径和归档路由。
+2. 再读仓库内与任务相关的 README、配置、源码和测试。
+3. 如果上级项目根目录有 `AGENTS.md` 或 `AGY.md`，它们提供通用工作流规则。
 
-## 上级资料读取规则
-- 需要理解业务背景时，可以读取项目根目录下的资料目录：
-  `../../00_raw/`
-  `../../01_knowledge/`
-  `../../02_research/`
-  `../../04_prompts/`
-  `../../05_delivery/`
-- 除非用户明确要求，修改代码时只修改当前 Git 仓库内文件。
-- 修改 `../../01_knowledge/change_log_temp.md` 仅限于用户要求提交或仓库规则要求提交后追加变更记录时。
+## 仓库操作
 
-## 开发与运行命令
-优先使用项目实际提供的 Python 包管理与测试命令。当前尚未固定环境工具时，可先使用本地 Python/pytest；后续若添加 Docker 配置，再按项目约定使用 docker compose。
-- `pytest -q`：运行全部测试。
-- `pytest -q tests/test_xxx.py`：运行相关的测试。
-- `python -m compileall src tests`：在源码目录建立后快速检查语法。
-- `python -m pip install -e .`：在 `pyproject.toml` 建立后以 editable 方式安装公共包。
+- Git 操作只在当前仓库根目录内进行。
+- 不把项目根目录、知识库目录、原始材料目录纳入本仓库提交，除非项目事实文档明确说明。
+- 不提交 `.env`、密钥、证书、数据文件、缓存、构建产物和临时文件。
+- 如果仓库存在未提交改动，先区分用户改动和本次任务改动，不要回滚用户改动。
 
-## 代码规范
-使用 4 空格缩进。函数、变量、模块名使用 `snake_case`，类名使用 `PascalCase`。公共 API 应保持命名清晰、输入输出稳定、异常行为可测试。涉及网络、文件、LLM 或外部 API I/O 的逻辑应保持边界清晰；纯状态处理尽量保持同步且可测试。修改时优先遵循相邻文件现有风格，不做无关重构。
+## 代码变更收尾
 
-## 测试要求
-测试框架优先使用 `pytest`；如后续出现异步公共能力，再按需使用 `pytest-asyncio`。新增或修复行为时，优先补最小回归测试，文件命名遵循 `test_*.py`。凡是影响公共 API、JSON/LLM 解析、HTTP 默认参数、日志初始化、路径/备份命名、Excel 工具或业务项目接入行为的改动，都应至少补一条针对性测试。
-测试时如果发现本地没有环境和依赖，应先检查项目实际环境说明；只有项目已提供 Docker 配置时，才默认用 Docker 里的环境跑测试。
+- 使用 `../repo_readme_for_ai.md` 中的测试/验证命令。
+- 代码变更结束后，按通用规则生成 Archive Event，并判断 changelog 索引、月度 changelog、主规格和验收清单影响。
+- 不再创建或人工维护 `change_log_temp.md`；完成的 code/debugging/tests/refactor 任务通过完整 Archive Event 的 `code_change.changelog_entry` 自动写入月度 changelog。
+- 后续任务必须写入 `summary.next_actions`，不要只留在对话总结里。
+- 总结、风险、验证和任务描述中文优先；字段名、路径、命令、agent key、schema 保持英文。
+- 不要在仓库内复制公共工作流脚本；调度、归档、模型配置、知识库维护统一使用 `/home/gawain/projects/company_project_workflow/03_code/app/company_workflow`。
+- 整套系统统一称为 company 工作流 / Company Project Workflow；旧 `gawain-workflow` 和 `workflow_system` 只作为历史兼容别名，Hermes 是调度和归档组件。
+- Archive Event 必须记录 `execution.models_used`；任务影响工作流、模型、飞书、归档、调度或环境入口时，必须记录 `knowledge_sync` 并标记相关知识页进入 review。
+- 如果任务涉及模型切换，只能通过已验证的 `agent_dispatch.yml` catalog 或飞书模型卡片完成，不能把未验证模型写入代码或文档默认值。
+- 如果当前代理在仓库内完成了归档型任务，使用统一入口提交事件，例如：
 
-## 提交与分支
-提交信息可沿用当前仓库风格：中文短句或简短 Conventional Commit，例如 `feat: import real demand baseline`、`fix: normalize external data path`。每次提交只做一个明确主题。分支收尾时使用 `merge`，不要使用 `rebase`；涉及 `develop` 同步时，先确保工作区干净。
-每次提交完成后，需要整理本次提交的修改内容。要求：
-基于本次提交，把所有有改动文件的改动内容，参照 `../../01_knowledge/change_log_temp.md` 的格式，
-整理成简单的变更记录，每个变动一句话即可，追加到 `../../01_knowledge/change_log_temp.md` 末尾。
-请严格遵守以下规则：
-1. 只能基于我提供的资料输出，不要自行发明验收标准，每个字段都要填写，不能缺失。
-2. 如果资料中没有明确验收口径，就标记“待确认”，不要擅自补齐。
-3. 每个验收项都要尽量可验证、可观察、可记录。
-4. 验收项必须避免模糊措辞，例如“体验良好”“差不多完成”“基本可以”等。
-5. 对于无法直接验证的内容，要指出需要什么证明材料。
-6. 输出必须是 Markdown。
-7. 不要写代码，不要写实现方案，不要写开发计划，不要把修改了哪些文件写进去，只要写修改了哪些内容。
-8. 不要输出分析过程，只输出最终文档。
-9. 验收标准必须尽量能映射到范围、交付物、关键流程、约束条件和风险控制要求。
-10. 如果某个验收项依赖前提条件，必须明确写出前提条件。
-11. 不要附加“说明”“备注”“我已完成”等额外话术
-12. 在保证表述正确的情况下尽量精简字数，不要使变更日志过长
+```bash
+python3 /home/gawain/projects/company_project_workflow/03_code/app/company_workflow/agent_task_finish.py <archive_event.yml> --agent codex_cli --process
+```
 
-## 配置与安全
-不要提交 `.env`、API Key、访问令牌、外部服务密钥或数据库凭据。涉及生产发布、生产依赖、真实外部 API 凭据、生产数据或不可逆数据操作的变更，都按高风险改动处理，先验证再合并。
-修改代码时只能修改开发环境里的代码，除非用户明确要求并确认，永远不要修改生产环境配置或产物。
-
-## 协作约定
-- 开始改代码前先阅读相关文件，先给出简短计划，需向我确认，我同意后再动手。优先小步修改、便于审查。
-- 除非明确要求，不要改部署配置、不要大范围格式化、不要执行破坏性命令。
-
-## 输出风格
-每次有修改代码之后，都要汇报修改了哪些代码文件，不用列出改了哪几行，只要列出修改的文件即可。
+Codex App 使用 `--agent codex_app`，agy CLI 使用 `--agent agy_cli`。

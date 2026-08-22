@@ -5,10 +5,29 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 from ..core.errors import CommonError
 from .contract import ScenarioPlugin
+
+
+@dataclass(frozen=True)
+class ScenarioPackage:
+    scenario_id: str
+    name: str
+    version: str
+    tag_rules: list
+    combination_rules: list
+    prompt_fragments: list
+
+
+@dataclass(frozen=True)
+class ScenarioContext:
+    tag_rules: list = field(default_factory=list)
+    combination_rules: list = field(default_factory=list)
+    prompt_fragments: list = field(default_factory=list)
+    plugin_trace: list = field(default_factory=list)
 
 
 class ScenarioRegistry:
@@ -98,3 +117,43 @@ class ScenarioRegistry:
                 self.register(plugin)
                 count += 1
         return count
+
+
+def load_scenario_package(scenario_id: str) -> ScenarioPackage:
+    """Load one registered built-in scenario as a data package."""
+    registry = ScenarioRegistry()
+    registry.discover_builtin()
+    plugin = registry.get(scenario_id)
+    if plugin is None:
+        raise CommonError(
+            code="SCENARIO_NOT_FOUND",
+            message=f"场景不存在: {scenario_id}",
+            details={"scenario_id": scenario_id},
+        )
+    return ScenarioPackage(
+        scenario_id=plugin.scenario_id,
+        name=plugin.name,
+        version=plugin.version,
+        tag_rules=plugin.get_tag_rules(),
+        combination_rules=plugin.get_combination_rules(),
+        prompt_fragments=plugin.get_prompt_fragments(),
+    )
+
+
+def merge_scenario_context(packages: List[ScenarioPackage]) -> ScenarioContext:
+    """Merge scenario packages and keep a trace for inference audit."""
+    context = ScenarioContext()
+    for package in packages:
+        context.tag_rules.extend(package.tag_rules)
+        context.combination_rules.extend(package.combination_rules)
+        context.prompt_fragments.extend(package.prompt_fragments)
+        context.plugin_trace.append(
+            {
+                "scenario_id": package.scenario_id,
+                "version": package.version,
+                "tag_rules": len(package.tag_rules),
+                "combination_rules": len(package.combination_rules),
+                "prompt_fragments": len(package.prompt_fragments),
+            }
+        )
+    return context

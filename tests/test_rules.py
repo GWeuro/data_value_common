@@ -137,6 +137,15 @@ class TestSuggestCombinations:
         if result:
             assert len(result[0].required_fields) <= 5
 
+    def test_requires_all_required_tags(self, sample_rules):
+        tagged = {
+            "客户编号": ["IDENTITY"],
+            "订单编号": ["IDENTITY"],
+            "设备编号": ["IDENTITY"],
+        }
+        result = suggest_combinations(tagged, sample_rules)
+        assert result == []
+
 
 # ── YAML 加载测试 ─────────────────────────────────────────
 

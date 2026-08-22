@@ -2,8 +2,8 @@ version: "1.0"
 rules:
   - id: object_value_evaluation
     name: 对象价值评估
-    required_tags: [IDENTITY, TIME, PERFORMANCE]
-    optional_tags: [BEHAVIOR, RELATION]
+    required_tags: [IDENTITY, TIME, VALUE]
+    optional_tags: [BEHAVIOR, OUTCOME]
     field_count_min: 3
     field_count_max: 5
     business_goals: ["增收", "做评价"]
@@ -12,7 +12,7 @@ rules:
   - id: risk_anomaly_detection
     name: 交易异常与风险识别
     required_tags: [STATUS, RISK, TIME]
-    optional_tags: [IDENTITY, PERFORMANCE]
+    optional_tags: [IDENTITY, VALUE]
     field_count_min: 3
     field_count_max: 5
     business_goals: ["控风险", "保合规"]
@@ -20,8 +20,8 @@ rules:
 
   - id: regional_resource_optimization
     name: 区域资源配置优化
-    required_tags: [SPACE, PERFORMANCE]
-    optional_tags: [IDENTITY, BEHAVIOR, RELATION]
+    required_tags: [SPACE, VALUE]
+    optional_tags: [IDENTITY, BEHAVIOR, RESOURCE]
     field_count_min: 2
     field_count_max: 5
     business_goals: ["资源配置优化", "增收"]

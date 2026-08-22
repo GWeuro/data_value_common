@@ -12,6 +12,8 @@ from typing import Any, Dict, List
 
 import yaml
 
+from .semantic import require_semantic_tag
+
 
 # ── 数据结构 ──────────────────────────────────────────────
 
@@ -76,7 +78,7 @@ def load_tag_rules(path: str | Path) -> List[TagRule]:
         rules.append(
             TagRule(
                 id=r.get("id", ""),
-                tag=r.get("tag", ""),
+                tag=require_semantic_tag(r.get("tag", "")),
                 confidence=float(r.get("confidence", 0.8)),
                 any_keywords=r.get("match", {}).get("any_keywords", []),
                 evidence_template=r.get("evidence_template", ""),
@@ -97,8 +99,14 @@ def load_combination_rules(path: str | Path) -> List[CombinationRule]:
             CombinationRule(
                 id=r.get("id", ""),
                 name=r.get("name", ""),
-                required_tags=r.get("required_tags", []),
-                optional_tags=r.get("optional_tags", []),
+                required_tags=[
+                    require_semantic_tag(tag)
+                    for tag in r.get("required_tags", [])
+                ],
+                optional_tags=[
+                    require_semantic_tag(tag)
+                    for tag in r.get("optional_tags", [])
+                ],
                 field_count_min=int(r.get("field_count_min", 2)),
                 field_count_max=int(r.get("field_count_max", 5)),
                 business_goals=r.get("business_goals", []),
@@ -106,6 +114,19 @@ def load_combination_rules(path: str | Path) -> List[CombinationRule]:
             )
         )
     return rules
+
+
+def validate_tag_rules(tag_rules: List[TagRule]) -> None:
+    """Validate that all tag rules reference the current SemanticTag catalog."""
+    for rule in tag_rules:
+        require_semantic_tag(rule.tag)
+
+
+def validate_combination_rules(combination_rules: List[CombinationRule]) -> None:
+    """Validate that combination rules reference the current SemanticTag catalog."""
+    for rule in combination_rules:
+        for tag in rule.required_tags + rule.optional_tags:
+            require_semantic_tag(tag)
 
 
 # ── 匹配逻辑 ─────────────────────────────────────────────
@@ -168,6 +189,11 @@ def suggest_combinations(
     """
     candidates: List[CombinationCandidate] = []
     for rule in combination_rules:
+        if any(
+            not any(required_tag in tags for tags in tagged_fields.values())
+            for required_tag in rule.required_tags
+        ):
+            continue
         all_tags = rule.required_tags + rule.optional_tags
         candidate_fields: List[str] = []
         for fname, tags in tagged_fields.items():

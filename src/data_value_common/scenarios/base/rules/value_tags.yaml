@@ -28,8 +28,8 @@ rules:
       any_keywords: ["状态", "status", "state", "结果", "是否"]
     evidence_template: "字段名包含状态类关键词：{keyword}"
 
-  - id: tag_performance_amount
-    tag: PERFORMANCE
+  - id: tag_value_amount
+    tag: VALUE
     confidence: 0.88
     match:
       any_keywords: ["金额", "收入", "成本", "费用", "数量", "amount", "cost", "revenue"]
